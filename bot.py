@@ -1,20 +1,12 @@
-import os
-
 import discord
 from discord.ext import commands
-from dotenv import load_dotenv
 
+from config import DISCORD_TOKEN
 import commands as poop_commands
 from utils import poopify_text
 
 
-# Load environment variables
-load_dotenv()
-
-TOKEN = os.getenv("DISCORD_TOKEN")
-
-
-if TOKEN is None:
+if DISCORD_TOKEN is None:
     raise ValueError(
         "Discord token not found. Make sure DISCORD_TOKEN is set in your .env file."
     )
@@ -130,4 +122,4 @@ async def on_command_error(ctx, error):
         raise error
 
 
-bot.run(TOKEN)
+bot.run(DISCORD_TOKEN)

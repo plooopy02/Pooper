@@ -8,6 +8,8 @@ import discord
 import yt_dlp
 from wordfreq import top_n_list
 
+from config import ALLOWED_USERS, POOPLE_CHANNEL_IDS
+
 
 CARD_IMAGE_PATH = Path(__file__).resolve().parent / "cards" / "bloodmoon_ursaluna_ex.png"
 NOT_POOP_CARD_IMAGE_PATH = Path(__file__).resolve().parent / "cards" / "grimmsnarl_ex.png"
@@ -15,10 +17,6 @@ DOGGIE_CHANNEL_URL = "https://www.youtube.com/@DoggieDasher"
 DOGGIE_LIVE_URL = f"{DOGGIE_CHANNEL_URL}/live"
 SNEAKERS_REEL_URL = "https://www.instagram.com/reels/DSYH6ygCQ6G/"
 POOPLE_TARGET = "poop"
-POOPLE_CHANNEL_IDS = {
-    1549944661508886600,
-    1550186975775162519,
-}
 POOPLE_WORDS = {
     word
     for word in top_n_list("en", 50000)
@@ -32,12 +30,6 @@ POOPLE_WORDS.update({
 })
 POOPLE_MIN_START_DISTANCE = 3
 POOPLE_MAX_START_DISTANCE = 10
-
-
-# Add the Discord user IDs that are allowed to control the bot
-ALLOWED_USERS = {
-    272556040460042241
-}
 
 
 # Structure:
