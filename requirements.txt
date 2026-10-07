@@ -1,0 +1,7 @@
+discord.py
+PyNaCl
+davey
+python-dotenv
+nltk
+yt-dlp
+wordfreq
