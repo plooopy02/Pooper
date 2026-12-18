@@ -39,3 +39,7 @@ The first use of text poopification may require NLTK's English POS tagger data. 
 - `!poopcard` and `!notpoopcard` share the images in `cards/`.
 - `!doggie` checks whether Doggie is live.
 - `!sneakers` plays the configured Instagram Reel audio in your voice channel. FFmpeg must be installed and available on `PATH`; use `!stop` to disconnect.
+
+### Voice connection troubleshooting
+
+If `!sneakers` cannot connect, first check the bot's **Connect** and **Speak** permissions. On Windows, VPNs, proxies, or network restrictions can interrupt Discord voice connections. If Windows reports that an Application Control policy blocked FFmpeg, ask your administrator to approve a trusted FFmpeg executable; do not bypass the policy.

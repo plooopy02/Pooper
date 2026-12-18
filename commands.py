@@ -1,5 +1,6 @@
 import asyncio
 from collections import defaultdict, deque
+import logging
 import random
 from pathlib import Path
 import shutil
@@ -11,6 +12,7 @@ from wordfreq import top_n_list
 from config import ALLOWED_USERS, POOPLE_CHANNEL_IDS
 
 
+logger = logging.getLogger(__name__)
 CARD_IMAGE_PATH = Path(__file__).resolve().parent / "cards" / "bloodmoon_ursaluna_ex.png"
 NOT_POOP_CARD_IMAGE_PATH = Path(__file__).resolve().parent / "cards" / "grimmsnarl_ex.png"
 DOGGIE_CHANNEL_URL = "https://www.youtube.com/@DoggieDasher"
@@ -266,10 +268,36 @@ def setup_commands(bot):
                 voice_client = await ctx.author.voice.channel.connect()
             elif voice_client.channel != ctx.author.voice.channel:
                 await voice_client.move_to(ctx.author.voice.channel)
+        except discord.Forbidden as error:
+            logger.warning(
+                "Voice connection denied in guild %s, channel %s: %s",
+                ctx.guild.id,
+                ctx.author.voice.channel.id,
+                error,
+            )
+            await ctx.send("❌ Couldn't connect to voice.")
+            return
+        except (asyncio.TimeoutError, OSError, discord.ClientException):
+            logger.exception(
+                "Voice connection failed in guild %s, channel %s",
+                ctx.guild.id,
+                ctx.author.voice.channel.id,
+            )
+            await ctx.send("❌ Couldn't connect to voice.")
+            return
 
-            if voice_client.is_playing() or voice_client.is_paused():
-                voice_client.stop()
+        if voice_client.is_playing() or voice_client.is_paused():
+            voice_client.stop()
 
+        def on_audio_finished(_error):
+            bot.loop.call_soon_threadsafe(
+                lambda: bot.loop.create_task(
+                    disconnect_after_playback(ctx.guild, voice_client)
+                )
+            )
+
+        source = None
+        try:
             source = discord.FFmpegPCMAudio(
                 audio_url,
                 before_options=(
@@ -278,20 +306,23 @@ def setup_commands(bot):
                 ),
                 options="-vn",
             )
-
-            def on_audio_finished(_error):
-                bot.loop.call_soon_threadsafe(
-                    lambda: bot.loop.create_task(
-                        disconnect_after_playback(ctx.guild, voice_client)
-                    )
-                )
-
             voice_client.play(source, after=on_audio_finished)
-        except discord.Forbidden:
-            await ctx.send(
-                "❌ I can't join or speak in that voice channel. "
-                "Give me the Connect and Speak permissions."
+        except (OSError, discord.ClientException):
+            logger.exception(
+                "Failed to start audio playback in guild %s",
+                ctx.guild.id,
             )
+            if source is not None:
+                source.cleanup()
+
+            disconnecting_voice_clients.add(id(voice_client))
+            try:
+                if voice_client.is_connected():
+                    await voice_client.disconnect()
+            finally:
+                disconnecting_voice_clients.discard(id(voice_client))
+
+            await ctx.send("❌ Couldn't play audio.")
             return
 
     @bot.command()
@@ -305,14 +336,18 @@ def setup_commands(bot):
             await ctx.send("❌ I'm not in a voice channel.")
             return
 
-        disconnecting_voice_clients.add(id(voice_client))
+        voice_client_id = id(voice_client)
+        if voice_client_id in disconnecting_voice_clients:
+            return
+
+        disconnecting_voice_clients.add(voice_client_id)
         try:
             if voice_client.is_playing() or voice_client.is_paused():
                 voice_client.stop()
 
             await voice_client.disconnect()
         finally:
-            disconnecting_voice_clients.discard(id(voice_client))
+            disconnecting_voice_clients.discard(voice_client_id)
 
         await ctx.send("⏹️ Playback stopped and I left the voice channel.")
 
